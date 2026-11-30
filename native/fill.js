@@ -1,7 +1,9 @@
 /* Runs only after a circle click, in the selected browser tab. No network calls. */
-function jobfiller(profile, resume) {
+function jobfiller(profile, resume, cover) {
   const result = {filled: 0, attached: 0, preserved: 0, unmatched: 0, failed: 0, blockedFrames: 0, drafted: 0, needsAnswer: 0, disabled: 0};
   const norm = s => String(s || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // Identifies which document an upload control is asking for.
+  const isUploadKind = c => /\b(cv|resume|curriculum vitae|cover|motivation)\b/.test(c);
   const rules = [
     ['personal.first_name', /\b(first name|firstname|given name)\b/],
     ['personal.last_name', /\b(last name|lastname|surname|family name)\b/],
@@ -124,14 +126,21 @@ function jobfiller(profile, resume) {
             if (parent.querySelector('input:not([type=file]):not([type=hidden]),textarea,select')) break;
             const nearby = norm(parent.textContent);
             if (nearby.length < 800) context += ' ' + nearby;
-            if (/\b(cv|resume|curriculum vitae)\b/.test(context)) break;
+            if (isUploadKind(context)) break;
           }
-          if (!/\b(cv|resume|curriculum vitae)\b/.test(context) || /\b(cover|photo|picture|avatar)\b/.test(context)) continue;
+          // Photo uploads are never filled. A CV input wins when a single upload
+          // asks for both documents; anything else asking for a letter gets the
+          // cover letter, and only when one was actually supplied.
+          if (/\b(photo|picture|avatar|headshot)\b/.test(context)) continue;
+          const wantsCv = /\b(cv|resume|curriculum vitae)\b/.test(context);
+          const wantsCover = /\b(cover|motivation)\b/.test(context);
+          if (!wantsCv && !wantsCover) continue;
+          const attachment = wantsCv ? resume : cover;
           if (el.files.length) {result.preserved++; continue;}
-          if (!resume) {result.unmatched++; continue;}
-          const bytes = Uint8Array.from(atob(resume.base64), c => c.charCodeAt(0));
+          if (!attachment) {result.unmatched++; continue;}
+          const bytes = Uint8Array.from(atob(attachment.base64), c => c.charCodeAt(0));
           const dt = new win.DataTransfer();
-          dt.items.add(new win.File([bytes], resume.name, {type:'application/pdf'}));
+          dt.items.add(new win.File([bytes], attachment.name, {type:'application/pdf'}));
           el.files = dt.files;
           el.dispatchEvent(new win.Event('input', {bubbles:true}));
           el.dispatchEvent(new win.Event('change', {bubbles:true}));
@@ -187,9 +196,9 @@ if (typeof module !== 'undefined') module.exports = jobfiller;
 
 // Safari AppleScript does not await page promises. Keep the asynchronous pass on
 // this document, and let the native app poll counters on the captured tab.
-function jobfillerStart(profile, resume, token) {
+function jobfillerStart(profile, resume, token, cover) {
   if (window.__theFillerTask) window.__theFillerTask.cancelled = true;
-  const task = {token, done:false, cancelled:false, result:JSON.parse(jobfiller(profile,resume))};
+  const task = {token, done:false, cancelled:false, result:JSON.parse(jobfiller(profile,resume,cover))};
   window.__theFillerTask = task;
   let attempts = 0, stable = 0;
   function retry() {

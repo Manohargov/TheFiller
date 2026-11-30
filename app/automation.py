@@ -165,7 +165,14 @@ class AutomationController:
                 if len(data) > 15 * 1024 * 1024:
                     raise ValueError("Resume exceeds 15 MB")
                 resume = {"name": Path(resume_path).name, "base64": base64.b64encode(data).decode("ascii")}
-            await page.evaluate(ENGINE_PATH.read_text(encoding="utf-8") + "\n;({profile,resume}) => jobfillerStart(profile,resume,'windows-fill')", {"profile": profile, "resume": resume})
+            cover = None
+            cover_path = profile.get("cover_letter_path")
+            if cover_path and Path(cover_path).is_file():
+                data = Path(cover_path).read_bytes()
+                if len(data) > 15 * 1024 * 1024:
+                    raise ValueError("Cover letter exceeds 15 MB")
+                cover = {"name": Path(cover_path).name, "base64": base64.b64encode(data).decode("ascii")}
+            await page.evaluate(ENGINE_PATH.read_text(encoding="utf-8") + "\n;({profile,resume,cover}) => jobfillerStart(profile,resume,'windows-fill',cover)", {"profile": profile, "resume": resume, "cover": cover})
             await page.wait_for_function("window.__theFillerTask && window.__theFillerTask.done", timeout=20000)
             self.last_result = await page.evaluate("window.__theFillerTask.result")
             self.log(str(self.last_result))

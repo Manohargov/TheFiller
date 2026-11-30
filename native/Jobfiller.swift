@@ -102,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         status.button?.toolTip = "The Filler"
         status.button?.setAccessibilityLabel("The Filler")
         let menu = NSMenu()
-        for (title, selector) in [("Fill current browser tab",#selector(fillFromMenu)),("Show floating circle",#selector(showCircle)),("Edit CV profile…",#selector(editProfile)),("Import profile update…",#selector(importProfile)),("Export profile update…",#selector(exportProfile)),("Save question answer…",#selector(saveAnswer)),("Choose resume PDF…",#selector(chooseResume)),("Setup & help…",#selector(help)),("Quit The Filler",#selector(quit))] {
+        for (title, selector) in [("Fill current browser tab",#selector(fillFromMenu)),("Show floating circle",#selector(showCircle)),("Edit CV profile…",#selector(editProfile)),("Import profile update…",#selector(importProfile)),("Export profile update…",#selector(exportProfile)),("Save question answer…",#selector(saveAnswer)),("Choose resume PDF…",#selector(chooseResume)),("Choose cover letter PDF…",#selector(chooseCoverLetter)),("Setup & help…",#selector(help)),("Quit The Filler",#selector(quit))] {
             let item = NSMenuItem(title:title, action:selector, keyEquivalent:""); item.target = self; menu.addItem(item)
         }
         status.menu = menu
@@ -206,8 +206,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             catch { self.alert("Could not save resume",error.localizedDescription) }
         }
     }
+    @objc func chooseCoverLetter() {
+        let picker = NSOpenPanel(); picker.allowedContentTypes = [.pdf]; picker.canChooseDirectories = false
+        NSApp.activate(ignoringOtherApps:true)
+        picker.begin { [weak self] response in
+            guard let self, response == .OK, let url = picker.url else { return }
+            do { let data = try Data(contentsOf:url); guard data.starts(with:Data("%PDF-".utf8)) else {throw NSError(domain:"Cover letter must be a PDF",code:1)}; try data.write(to:self.storage.appendingPathComponent("cover_letter.pdf"),options:.atomic) }
+            catch { self.alert("Could not save cover letter",error.localizedDescription) }
+        }
+    }
     @objc func help() {
-        alert("Your CV, one click away", "1. Safari: Settings → Advanced → Show features for web developers. Then Settings → Developer → Allow JavaScript from Apple Events.\n\nChrome / Edge / Brave: View → Developer → Allow JavaScript from Apple Events.\n\n2. Open the application form and click The Filler icon with the yellow ring. Allow macOS Automation access when prompted.\n\nDrag to move. Right-click for profile, resume and quit. Existing answers stay unchanged. Review before submitting.\n\nUse Import profile update to update LinkedIn and address details from your JSON file. Custom dropdowns and cross-origin frames may need manual entry. Firefox is not supported by this lightweight mode.")
+        alert("Your CV, one click away", "1. Safari: Settings → Advanced → Show features for web developers. Then Settings → Developer → Allow JavaScript from Apple Events.\n\nChrome / Edge / Brave: View → Developer → Allow JavaScript from Apple Events.\n\n2. Open the application form and click The Filler icon with the yellow ring. Allow macOS Automation access when prompted.\n\nDrag to move. Right-click for profile, resume, cover letter and quit. Existing answers stay unchanged. Review before submitting.\n\nUse Import profile update to update LinkedIn and address details from your JSON file. Custom dropdowns and cross-origin frames may need manual entry. Firefox is not supported by this lightweight mode.")
     }
     func alert(_ title:String,_ message:String) {
         let a=NSAlert(); a.messageText="The Filler — " + title; a.informativeText=message
@@ -244,10 +253,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     guard data.count <= 15*1024*1024 else {throw NSError(domain:"Resume exceeds 15 MB. Choose a smaller PDF.",code:1)}
                     payload["resume"]=["name":"resume.pdf","base64":data.base64EncodedString()]
                 }
+                let coverURL=storage.appendingPathComponent("cover_letter.pdf")
+                if FileManager.default.fileExists(atPath:coverURL.path) {
+                    let data=try Data(contentsOf:coverURL)
+                    guard data.count <= 15*1024*1024 else {throw NSError(domain:"Cover letter exceeds 15 MB. Choose a smaller PDF.",code:1)}
+                    payload["cover"]=["name":"cover_letter.pdf","base64":data.base64EncodedString()]
+                }
                 let json=String(data:try JSONSerialization.data(withJSONObject:payload),encoding:.utf8)!
                 let engine=try String(contentsOf:Bundle.main.resourceURL!.appendingPathComponent("fill.js"),encoding:.utf8)
                 let token = UUID().uuidString
-                let js="(() => { \(engine)\n const payload = \(json); return jobfillerStart(payload.profile, payload.resume, '\(token)'); })()"
+                let js="(() => { \(engine)\n const payload = \(json); return jobfillerStart(payload.profile, payload.resume, '\(token)', payload.cover); })()"
                 let escaped=js.replacingOccurrences(of:"\\",with:"\\\\").replacingOccurrences(of:"\"",with:"\\\"")
                 let safari = id == "com.apple.Safari"
                 let target = safari ? "current tab of front window" : "active tab of front window"

@@ -44,6 +44,7 @@
     "why_this_role": ""
   },
   "resume_path": "resumes/resume.pdf",
+  "cover_letter_path": "",
   "apply_on_fill": false,
   "headed_browser": true,
   "application_source": "LinkedIn",

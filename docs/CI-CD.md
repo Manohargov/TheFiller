@@ -38,7 +38,8 @@ These are hard project invariants, enforced by `scripts/ci/check-invariants.sh`:
 - **No personal data in Git** — no `local/`, profiles, resumes, keys, `.env` files
   or installer binaries may be tracked, and `.gitignore` must keep blocking them.
 - **The public template stays blank** — `config/profile.example.json` must have an
-  empty `personal` block, `apply_on_fill: false` and no `resume_path`.
+  empty `personal` block, `apply_on_fill: false` and no `resume_path` /
+  `cover_letter_path`.
 - **Never submit** — no `requestSubmit` / `.submit()` / `SubmitEvent` anywhere in
   `native/` or `app/`, `native/fill.js` must keep skipping checkboxes and refusing
   to click buttons that could submit, and `tests/native-fill.cjs` must keep

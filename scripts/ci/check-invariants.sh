@@ -61,6 +61,9 @@ if template.get("apply_on_fill") is not False:
 if template.get("resume_path"):
     errors.append("config/profile.example.json resume_path must stay blank: public builds never ship a CV")
 
+if template.get("cover_letter_path"):
+    errors.append("config/profile.example.json cover_letter_path must stay blank: public builds never ship a cover letter")
+
 if errors:
     for error in errors:
         print("::error::" + error)

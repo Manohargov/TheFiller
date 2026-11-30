@@ -52,7 +52,7 @@ Maximize your applications, beat application fatigue, and secure more interviews
 - ✅ Finds **hidden CV inputs** by their surrounding section
 - ✅ Retries **newly unlocked fields for up to 15 seconds**
 - ✅ Generates **local cover-letter / motivation drafts** from your CV summary
-- ✅ Attaches your **resume PDF** in one click
+- ✅ Attaches your **resume** and **cover letter PDFs** in one click
 - ✅ **Preserves** every answer you already typed
 
 </td>
@@ -100,7 +100,7 @@ Maximize your applications, beat application fatigue, and secure more interviews
 ```mermaid
 flowchart TB
     subgraph USER["👤 User"]
-        PROFILE["🧾 Saved profile<br/><i>contact • skills • saved answers • CV PDF</i>"]
+        PROFILE["🧾 Saved profile<br/><i>contact • skills • saved answers • CV & cover letter PDFs</i>"]
         JOB["🌐 Job application form<br/><i>Greenhouse • Lever • Workday • custom ATS</i>"]
     end
 
@@ -183,7 +183,7 @@ sequenceDiagram
 
 1. Download `The-Filler-1.1.0-macOS-arm64.dmg` (or build it — see below).
 2. Open the DMG → drag **The Filler** into **Applications** → launch it.
-3. Add your details via **Import profile update…** or **Edit CV profile…**, then **Choose resume PDF…**.
+3. Add your details via **Import profile update…** or **Edit CV profile…**, then **Choose resume PDF…** and **Choose cover letter PDF…**.
 4. Enable *Allow JavaScript from Apple Events* in your browser (see the checklist below).
 5. Open a job form and click the floating icon. 🟡 idle → 🟢 filling.
 
@@ -228,6 +228,7 @@ sequenceDiagram
 | **Import profile update…** | Merge a small JSON of contact details (backup saved first) |
 | **Edit CV profile…** | Edit the full profile: summary, skills, saved answers |
 | **Choose resume PDF…** | Attach the CV you want uploaded |
+| **Choose cover letter PDF…** | Attach the cover letter you want uploaded |
 | **Save question answer…** | Store exact answers, e.g. *"Where did you hear about us?"* → *"LinkedIn"* |
 | **Export profile update…** | Produce a reusable contact-details file |
 
@@ -346,6 +347,7 @@ The dashboard launches an isolated browser for you — no flags required.
 | "Connect" fails | The debugging session isn't running → relaunch Chrome with `--remote-debugging-port=9222` |
 | Port already in use | Another Chrome is on 9222 → close it (the dedicated profile avoids this) |
 | CV not attaching | `resume_path` must be an **absolute** path, e.g. `C:\Users\You\CVs\cv.pdf` |
+| Cover letter not attaching | `cover_letter_path` must be an **absolute** path to a PDF, e.g. `C:\Users\You\Letters\cover.pdf` |
 | Browser closes on stop | It doesn't — *connecting does not close your browser on stop* |
 | Editing profile | Use the dashboard **profile panel** or edit `%APPDATA%\TheFiller\profile.json` |
 
@@ -393,7 +395,7 @@ Full reference: **[docs/profile-format.md](docs/profile-format.md)** · Blank te
 > - Import **merges non-empty values only** and saves a local backup first.
 > - **Never** infer work authorization or salary from a CV — enter those yourself.
 > - Existing page values are preserved; clear a field manually to force-replace it.
-> - Public builds ship a **blank template** — never a real CV, phone, email, address or saved answers.
+> - Public builds ship a **blank template** — never a real CV, cover letter, phone, email, address or saved answers.
 
 ### Drafts are local templates
 
@@ -432,6 +434,7 @@ npx playwright install --with-deps chromium webkit
 | 6 | Repeated fills (idempotency) |
 | 7 | **Preservation of existing answers** |
 | 8 | **No submission — ever** |
+| 9 | **Cover letter attachment** |
 
 > 💡 Set `CHROME_PATH` to point the suite at a locally installed Chrome.
 > Tests never touch real personal data.
