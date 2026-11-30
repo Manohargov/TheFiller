@@ -473,19 +473,27 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
 
 ### ⚙️ CI / CD
 
-`.github/workflows/build.yml` runs on GitHub Actions:
+Three workflows run on GitHub Actions — full reference: **[docs/CI-CD.md](docs/CI-CD.md)**
 
 ```text
-Actions → Build installers
-        ├── 🍎 artifact:  The-Filler-1.1.0-macOS-arm64.dmg
-        └── 🪟 artifact:  The-Filler-1.1.0-Windows-Setup.exe
+Pull request / push to main ──▶ CI
+        ├── Lint         actionlint · shellcheck · JS & Python syntax
+        ├── Invariants   no personal data tracked · blank template · never-submit guards
+        └── Tests        Chromium · WebKit · Python imports · Swift profile import
+
+Push tag v1.1.0 ──▶ Release
+        ├── Tests        (same suite as CI)
+        ├── 🍎 artifact:  The-Filler-1.1.0-macOS-arm64.dmg    (+ notarized when Apple secrets exist)
+        ├── 🪟 artifact:  The-Filler-1.1.0-Windows-Setup.exe  (+ signed when a certificate exists)
+        └── 📦 draft GitHub release with both installers and SHA256SUMS.txt
 ```
 
 | ⚠️ Important | |
 |---|---|
 | Installers are kept **outside Git history** | Binaries live in `releases/` (ignored) — never force-add them |
-| No auto-publish to GitHub Releases | Each artifact must be **tested on its target OS** before a public release |
+| Releases are created as **drafts** | Each artifact must be **tested on its target OS** before you publish |
 | "Build succeeded" ≠ "Runs correctly" | Validate runtime behaviour first |
+| The version lives in `package.json` | `package.json`, `package-lock.json`, `scripts/windows-installer.iss` and this README must agree — `scripts/ci/check-version.sh` fails the build otherwise |
 
 ---
 
@@ -496,14 +504,14 @@ TheFiller/
 ├── 📱 native/               macOS Swift app · shared JS filler · icons
 ├── 🖥️  app/                 Windows dashboard · browser drivers
 ├── ⚙️  config/              Blank public profile template
-├── 🔧 scripts/              DMG + Windows packaging · installer definitions
+├── 🔧 scripts/              DMG + Windows packaging · installer definitions · CI checks
 ├── 🧪 tests/                Synthetic regression tests & fixtures
-├── 📚 docs/                 Profile format documentation
+├── 📚 docs/                 Profile format & CI/CD documentation
 ├── 🚀 releases/
 │   ├── macos/               Local DMG output   (git-ignored)
 │   └── windows/             Local EXE output   (git-ignored)
 ├── 🔐 local/                Private dev profile/CV (git-ignored)
-└── .github/workflows/       Tests + separate platform builds
+└── .github/workflows/       CI · reusable tests · tagged release
 ```
 
 ---
@@ -545,11 +553,16 @@ cd TheFiller
 npm ci
 npx playwright install chromium webkit
 npm test            # ← must pass before any PR
+
+./scripts/ci/check-invariants.sh   # ← the privacy / never-submit guards CI enforces
+./scripts/ci/check-version.sh      # ← version consistency across installers and docs
 ```
+
+Every pull request runs **Lint** (actionlint, shellcheck, syntax), **Repository invariants** and both browser suites — see [docs/CI-CD.md](docs/CI-CD.md).
 
 1. Keep **personal data out of commits** (`.gitignore` already blocks the usual suspects).
 2. Add regression coverage for any new field type.
-3. Never add code that clicks *Next*, *Submit* or consent checkboxes — this is a hard project invariant.
+3. Never add code that clicks *Next*, *Submit* or consent checkboxes — this is a hard project invariant, and CI fails the build if it is broken.
 
 ---
 

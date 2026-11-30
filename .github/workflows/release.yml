@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Create or update a draft GitHub release'
+        type: boolean
+        default: false
+      tag:
+        description: 'Existing tag to publish (defaults to v<package.json version>)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    name: Release metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      publish: ${{ steps.meta.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: meta
+        name: Resolve version, tag and publish flag
+        env:
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: ./scripts/ci/release-meta.sh
+
+  tests:
+    name: Tests
+    needs: meta
+    uses: ./.github/workflows/tests.yml
+
+  macos:
+    name: Build macOS DMG
+    needs: [meta, tests]
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      # The signing steps activate only once every Apple secret is configured.
+      SIGNING_CONFIGURED: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify version ${{ needs.meta.outputs.version }}
+        run: ./scripts/ci/check-version.sh "${{ needs.meta.outputs.tag }}"
+      - name: Import Developer ID certificate
+        if: env.SIGNING_CONFIGURED == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: ./scripts/ci/macos-setup-signing.sh
+      - name: Build DMG
+        env:
+          THE_FILLER_SIGN_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: ./scripts/build-macos-dmg.sh
+      - name: Notarize and staple the DMG
+        if: env.SIGNING_CONFIGURED == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: ./scripts/ci/macos-notarize.sh releases/macos/*.dmg
+      - name: Ad-hoc signing notice
+        if: env.SIGNING_CONFIGURED != 'true'
+        run: echo "::notice::Apple signing secrets are not configured - the DMG is ad-hoc signed and Gatekeeper will warn on first open."
+      - uses: actions/upload-artifact@v7
+        with:
+          name: The-Filler-macOS-DMG
+          path: releases/macos/*.dmg
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    name: Build Windows setup
+    needs: [meta, tests]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      SIGNING_CONFIGURED: ${{ secrets.WINDOWS_CERTIFICATE != '' && secrets.WINDOWS_CERTIFICATE_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows setup EXE
+        shell: pwsh
+        run: ./scripts/build-windows.ps1
+      - name: Sign the installer
+        if: env.SIGNING_CONFIGURED == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: ./scripts/ci/windows-sign.ps1 -Files 'releases/windows/*.exe'
+      - name: Unsigned build notice
+        if: env.SIGNING_CONFIGURED != 'true'
+        shell: pwsh
+        run: Write-Host "::notice::Windows code-signing secrets are not configured - SmartScreen will warn on download."
+      - uses: actions/upload-artifact@v7
+        with:
+          name: The-Filler-Windows-Setup-EXE
+          path: releases/windows/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish draft release
+    needs: [meta, macos, windows]
+    if: needs.meta.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: The-Filler-*
+          path: dist
+          merge-multiple: true
+      - name: Generate checksums
+        working-directory: dist
+        run: |
+          ls -l
+          sha256sum ./*.dmg ./*.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "The Filler $VERSION"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "The Filler $VERSION" --generate-notes dist/*
+          fi
+          echo "::notice::Draft release $TAG is ready. Validate both installers on their target OS, then publish it."

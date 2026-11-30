@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test": "node tests/native-fill.cjs && node tests/questions.cjs && node tests/contact-update.cjs && node tests/scovai.cjs && node tests/dashboard.cjs",
+    "test:chromium": "npm test",
     "test:webkit": "TEST_ENGINE=webkit npm test"
   },
   "devDependencies": {

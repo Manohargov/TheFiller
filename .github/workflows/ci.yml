@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: '1.7.12'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install actionlint
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          sudo install -m 0755 "$RUNNER_TEMP/actionlint" /usr/local/bin/actionlint
+      - name: Lint workflow files
+        run: actionlint -color
+      - name: Lint shell scripts
+        run: shellcheck scripts/*.sh scripts/ci/*.sh native/build.sh
+      - name: Shell syntax
+        run: |
+          for script in scripts/*.sh scripts/ci/*.sh native/build.sh; do
+            bash -n "$script"
+          done
+      - name: JavaScript syntax
+        run: |
+          node --check native/fill.js
+          for test in tests/*.cjs; do
+            node --check "$test"
+          done
+
+  invariants:
+    name: Repository invariants
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Privacy and no-submit guards
+        run: ./scripts/ci/check-invariants.sh
+      - name: Version consistency
+        run: ./scripts/ci/check-version.sh
+
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml

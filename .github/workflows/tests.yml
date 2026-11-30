@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    name: Playwright · ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # dashboard.cjs always drives Chromium, so both jobs install both engines.
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run the ${{ matrix.engine }} regression suite
+        run: npm run test:${{ matrix.engine }}
+
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - name: Byte-compile
+        run: python -m compileall -q app
+      - name: Install dependencies
+        run: python -m pip install --quiet -r app/requirements.txt
+      - name: Import smoke test
+        # The dashboard uses flat imports and is launched from app/, so the
+        # smoke test must import it the same way PyInstaller does.
+        working-directory: app
+        run: python -c "import automation, field_mapper, form_filler, drivers.factory, main"
+
+  swift:
+    name: Swift profile import
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compile and run the profile import tests
+        run: |
+          mkdir -p work
+          swiftc native/ProfileImport.swift tests/ProfileImportTests.swift -o work/check-import
+          work/check-import
