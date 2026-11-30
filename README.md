@@ -7,7 +7,7 @@
 **Your local, privacy-first job-application assistant.**
 Fill job forms from your saved profile — *without* ever clicking **Next**, **Submit**, or consent checkboxes.
 
-[![Version](https://img.shields.io/badge/version-1.1.0-8A2BE2?style=for-the-badge&labelColor=1a1a2e)](package.json)
+[![Version](https://img.shields.io/badge/version-2.0.0-8A2BE2?style=for-the-badge&labelColor=1a1a2e)](package.json)
 [![macOS](https://img.shields.io/badge/macOS-13%2B-000000?style=for-the-badge&logo=apple&logoColor=white&labelColor=000000)](#-macos-installation)
 [![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D4?style=for-the-badge&logo=windows&logoColor=white&labelColor=0078D4)](#-windows-installation)
 [![Platform](https://img.shields.io/badge/Swift-native%20UI-F05138?style=for-the-badge&logo=swift&logoColor=white&labelColor=F05138)](#architecture)
@@ -181,7 +181,7 @@ sequenceDiagram
 <details>
 <summary><b>🍎 macOS</b> — 5 steps, ~3 minutes</summary>
 
-1. Download `The-Filler-1.1.0-macOS-arm64.dmg` (or build it — see below).
+1. Download `The-Filler-2.0.0-macOS-arm64.dmg` (or build it — see below).
 2. Open the DMG → drag **The Filler** into **Applications** → launch it.
 3. Add your details via **Import profile update…** or **Edit CV profile…**, then **Choose resume PDF…** and **Choose cover letter PDF…**.
 4. Enable *Allow JavaScript from Apple Events* in your browser (see the checklist below).
@@ -192,7 +192,7 @@ sequenceDiagram
 <details>
 <summary><b>🪟 Windows</b> — 4 steps, ~3 minutes</summary>
 
-1. Download `The-Filler-1.1.0-Windows-Setup.exe` (or build it — see below).
+1. Download `The-Filler-2.0.0-Windows-Setup.exe` (or build it — see below).
 2. Run the setup — **no Python installation required** (it's bundled).
 3. Launch **The Filler** → a local dashboard opens in your default browser.
 4. Launch or connect a browser session, open your job form, then **Preview → Apply**.
@@ -208,7 +208,7 @@ sequenceDiagram
 ### 1 · Install the app
 
 ```text
-📁 The-Filler-1.1.0-macOS-arm64.dmg
+📁 The-Filler-2.0.0-macOS-arm64.dmg
         │
         ├── ①  Double-click the DMG
         ├── ②  Drag  ✨ The Filler  →  📂 Applications
@@ -302,7 +302,7 @@ Local builds use **ad-hoc signing** (no Apple Developer ID / notarization). Publ
 
 ```powershell
 # Double-click, or run from PowerShell:
-.\The-Filler-1.1.0-Windows-Setup.exe
+.\The-Filler-2.0.0-Windows-Setup.exe
 ```
 
 | | |
@@ -484,10 +484,10 @@ Pull request / push to main ──▶ CI
         ├── Invariants   no personal data tracked · blank template · never-submit guards
         └── Tests        Chromium · WebKit · Python imports · Swift profile import
 
-Push tag v1.1.0 ──▶ Release
+Push tag v2.0.0 ──▶ Release
         ├── Tests        (same suite as CI)
-        ├── 🍎 artifact:  The-Filler-1.1.0-macOS-arm64.dmg    (+ notarized when Apple secrets exist)
-        ├── 🪟 artifact:  The-Filler-1.1.0-Windows-Setup.exe  (+ signed when a certificate exists)
+        ├── 🍎 artifact:  The-Filler-2.0.0-macOS-arm64.dmg    (+ notarized when Apple secrets exist)
+        ├── 🪟 artifact:  The-Filler-2.0.0-Windows-Setup.exe  (+ signed when a certificate exists)
         └── 📦 draft GitHub release with both installers and SHA256SUMS.txt
 ```
 

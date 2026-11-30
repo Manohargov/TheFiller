@@ -1,12 +1,12 @@
 [Setup]
 AppId=TheFillerDashboard
 AppName=The Filler
-AppVersion=1.1.0
+AppVersion=2.0.0
 DefaultDirName={localappdata}\Programs\The Filler
 DefaultGroupName=The Filler
 PrivilegesRequired=lowest
 OutputDir=..\releases\windows
-OutputBaseFilename=The-Filler-1.1.0-Windows-Setup
+OutputBaseFilename=The-Filler-2.0.0-Windows-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

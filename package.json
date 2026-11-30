@@ -1,6 +1,6 @@
 {
   "name": "the-filler",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "test": "node tests/native-fill.cjs && node tests/questions.cjs && node tests/contact-update.cjs && node tests/scovai.cjs && node tests/cover-letter.cjs && node tests/dashboard.cjs",

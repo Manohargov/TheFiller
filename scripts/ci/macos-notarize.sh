@@ -2,7 +2,7 @@
 # Submits a signed build to the Apple notary service, waits for the verdict and
 # staples the ticket, so Gatekeeper accepts the file offline.
 #
-#   ./scripts/ci/macos-notarize.sh releases/macos/The-Filler-1.1.0-macOS-arm64.dmg
+#   ./scripts/ci/macos-notarize.sh releases/macos/The-Filler-2.0.0-macOS-arm64.dmg
 #
 # Required env: APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD (app-specific)
 set -euo pipefail
