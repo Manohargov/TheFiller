@@ -17,7 +17,11 @@ const assert = require('node:assert/strict');
  });
  await page.goto('http://localhost:45678/');
  await page.locator('[name=mode][value=connect]').check();
+ // Wait for the intercepted response: click() resolves before the fetch is
+ // answered, which raced the assertion below (undefined 'mode').
+ const toggleResponse=page.waitForResponse(res=>res.url().includes('/api/toggle'));
  await page.locator('#toggleBtn').click();
+ await toggleResponse;
  assert.equal(toggle.mode,'connect'); assert.equal(toggle.cdp_url,'http://127.0.0.1:9222');
  assert.deepEqual(errors,[]);
  assert.equal(await page.title(),'The Filler');
